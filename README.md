@@ -14,6 +14,8 @@ python app.py                          # PORT env, default 8000
 python replay.py Night_Watch_Night_0.json http://localhost:8000
 ```
 Locally you can instead put the `LLM_*` settings in a `.env` file next to `compiler.py` (git-ignored; real env vars override it).
+A bare `GROQ_API_KEY` (optional `GROQ_MODEL`, default `openai/gpt-oss-120b`) or `GEMINI_API_KEY` also works; with both set, Gemini is the fallback on 429.
+Quick live check (config + one 4-rule batch, cache skipped): `python check_llm.py`.
 Compiler accuracy test: `python tests/test_compiler.py` (25 tricky rule texts in `tests/rule_texts.json`, cache skipped).
 Test one rule text: `python compiler.py "If the customer's SIM was swapped ..."`
 
@@ -33,7 +35,7 @@ Test one rule text: `python compiler.py "If the customer's SIM was swapped ..."`
 | Ledger | app.py `process` | available balance, holds, capacity per Dhaka hour, freeze, verdicts, INTERNAL credits |
 | Facts & features | features.py | every keyword of the table, computed generically from history |
 | Rule engine | engine.py | strict JSON typing (true ≠ 1), missing → false, NFC + lower for contains_any |
-| English → rule | compiler.py | LLM, one call per rule in parallel, cached by text in `rules_cache.json` |
+| English → rule | compiler.py | LLM, one batch call per ruleset (chunks of `LLM_BATCH_MAX`=4, failed items retried alone), cached by text in `rules_cache.json`. On 429 the provider cools down for `retry-after` (else 10 s) and Gemini (if set) is tried at once; it waits only when every provider is cooling down and never past `LLM_RETRY_BUDGET`=90 s (a longer cooldown means give up now, logged); at most `LLM_MAX_PARALLEL`=2 calls at once |
 
 ## Assumptions to confirm
 * **Several matching rules:** decision = most severe (DECLINE > HOLD > APPROVE), reason_codes = reasons of the matched rules in order, de-duplicated. Change with `DECISION_MODE=first|last`.

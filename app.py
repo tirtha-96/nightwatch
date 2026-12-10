@@ -200,8 +200,10 @@ class RulesHandle:
         try:
             compiled = await asyncio.wait_for(asyncio.shield(self.task), wait)
         except Exception:
-            # not ready in time: fall back to previous ruleset (or default-only)
-            return await self.prev.get(wait) if self.prev else Ruleset.empty(self.raw)
+            # not ready in time: fall back to previous ruleset (or default-only) as it is NOW;
+            # waiting on it again would stack waits past the request deadline while a
+            # compile is still retrying rate limits in the background.
+            return await self.prev.get(0) if self.prev else Ruleset.empty(self.raw)
         enabled = [r for r in self.raw.get("rules", []) if r.get("enabled", True)]
         if enabled and not compiled:  # nothing compiled at all -> treat as compile failure
             self.failed = True

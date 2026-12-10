@@ -70,7 +70,7 @@ def _install_rate_limit():
     raw_call = compiler._call_llm
     lock, state = threading.Lock(), {"next": 0.0}
 
-    def paced(text, timeout):
+    def paced(text, timeout, *args, **kw):
         for attempt in range(6):
             with lock:
                 now = time.monotonic()
@@ -79,7 +79,7 @@ def _install_rate_limit():
                     state["next"] = slot + 60.0 / rpm + 0.5
             time.sleep(max(0.0, slot - now))
             try:
-                return raw_call(text, timeout)
+                return raw_call(text, timeout, *args, **kw)
             except urllib.error.HTTPError as e:
                 if e.code != 429:
                     raise
