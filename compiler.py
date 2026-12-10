@@ -40,6 +40,24 @@ def _load_dotenv(path):
 
 _load_dotenv(os.path.join(HERE, ".env"))
 
+
+def _apply_key_aliases():
+    """If LLM_API_KEY is not set, accept GROQ_API_KEY (+ GROQ_MODEL) or GEMINI_API_KEY (+ GEMINI_MODEL)."""
+    if os.environ.get("LLM_API_KEY"):
+        return
+    if os.environ.get("GROQ_API_KEY"):
+        os.environ.update(LLM_PROVIDER="openai", LLM_BASE_URL="https://api.groq.com/openai/v1",
+                          LLM_API_KEY=os.environ["GROQ_API_KEY"],
+                          LLM_MODEL=os.environ.get("GROQ_MODEL") or "openai/gpt-oss-120b")
+    elif os.environ.get("GEMINI_API_KEY"):
+        os.environ.update(LLM_PROVIDER="openai",
+                          LLM_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai",
+                          LLM_API_KEY=os.environ["GEMINI_API_KEY"],
+                          LLM_MODEL=os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite")
+
+
+_apply_key_aliases()
+
 CACHE_FILE = os.environ.get("RULES_CACHE", os.path.join(HERE, "rules_cache.json"))
 _lock = threading.Lock()
 
@@ -161,7 +179,8 @@ Output: {"when":{"all":[{"fact":"f.failed_logins_45m","op":"gte","value":2},{"fa
 
 
 def _http_json(url, headers, body, timeout):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+    req_headers = {"User-Agent": "nightwatch/1.0", **headers}
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=req_headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
 
@@ -170,7 +189,7 @@ def _call_llm(text, timeout):
     provider = os.environ.get("LLM_PROVIDER", "anthropic").lower()
     key = os.environ.get("LLM_API_KEY", "")
     if not key:
-        raise RuntimeError("LLM_API_KEY not set")
+        raise RuntimeError("no API key: set LLM_API_KEY, GROQ_API_KEY or GEMINI_API_KEY (env or .env)")
     user = f"Text: {json.dumps(text, ensure_ascii=False)}\nOutput:"
     if provider == "anthropic":
         model = os.environ.get("LLM_MODEL", "claude-sonnet-5-5")

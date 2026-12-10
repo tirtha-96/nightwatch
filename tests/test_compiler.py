@@ -13,6 +13,7 @@ Run:   python tests/test_compiler.py [ID_SUBSTRING ...]     (needs the LLM_* env
 import difflib
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -64,41 +65,59 @@ def canon(obj):
 
 def _install_rate_limit():
     """Test-only: pace LLM calls to TEST_RPM requests/minute and wait out HTTP 429s
-    (e.g. Gemini free tier = 5/min). compiler.py itself is not changed."""
+    (free tiers: Gemini 5/min, Groq limited by tokens/min). compiler.py itself is not changed."""
     rpm = float(os.environ.get("TEST_RPM", "0") or 0)
     raw_call = compiler._call_llm
     lock, state = threading.Lock(), {"next": 0.0}
 
     def paced(text, timeout):
         for attempt in range(6):
-            if rpm > 0:
-                with lock:
-                    now = time.monotonic()
-                    slot = max(now, state["next"])
+            with lock:
+                now = time.monotonic()
+                slot = max(now, state["next"])
+                if rpm > 0:
                     state["next"] = slot + 60.0 / rpm + 0.5
-                time.sleep(max(0.0, slot - now))
+            time.sleep(max(0.0, slot - now))
             try:
                 return raw_call(text, timeout)
             except urllib.error.HTTPError as e:
-                if e.code != 429 or attempt == 5:
+                if e.code != 429:
                     raise
-                print(f"     (429 rate limit, waiting 65s)", flush=True)
-                time.sleep(65)
+                msg = e.read().decode("utf-8", "replace")
+                m = re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', msg)
+                msg = (m.group(1) if m else msg).replace("\\n", " ")[:300]
+                if re.search(r"per day|\bTPD\b|\bRPD\b|PerDay", msg) or attempt == 5:
+                    raise RuntimeError(f"429 rate limit, giving up: {msg}") from None
+                try:
+                    wait = float(e.headers.get("retry-after") or 0)
+                except ValueError:
+                    wait = 0
+                wait = max(wait, 5.0) + 2.0
+                with lock:  # everyone backs off, not just this thread
+                    state["next"] = max(state["next"], time.monotonic() + wait)
+                print(f"     429: {msg}\n     waiting {wait:.0f}s", flush=True)
 
     compiler._call_llm = paced
     return rpm
 
 
-def compile_fresh(text):
+_done = [0]
+
+
+def compile_fresh(text, total=0):
     compiler._CACHE.pop(compiler._key(text), None)
-    return compiler.compile_text_sync(text)
+    try:
+        return compiler.compile_text_sync(text)
+    finally:
+        _done[0] += 1
+        print(f"     compiled {_done[0]}/{total}", flush=True)
 
 
 def run(cases):
     """Returns (passed, failures) and prints a report."""
     rpm = _install_rate_limit()
     with ThreadPoolExecutor(max_workers=2 if rpm else 8) as pool:
-        futures = [pool.submit(compile_fresh, c["text"]) for c in cases]
+        futures = [pool.submit(compile_fresh, c["text"], len(cases)) for c in cases]
         results = []
         for f in futures:
             try:
