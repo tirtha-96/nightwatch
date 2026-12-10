@@ -20,6 +20,26 @@ import urllib.request
 from engine import validate_compiled
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_dotenv(path):
+    """Read KEY=VALUE lines from a local .env (git-ignored). Real env vars always win."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                v = v.strip().strip('"').strip("'")
+                if v:
+                    os.environ.setdefault(k.strip(), v)
+    except FileNotFoundError:
+        pass
+
+
+_load_dotenv(os.path.join(HERE, ".env"))
+
 CACHE_FILE = os.environ.get("RULES_CACHE", os.path.join(HERE, "rules_cache.json"))
 _lock = threading.Lock()
 

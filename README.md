@@ -13,6 +13,8 @@ export LLM_MODEL=claude-sonnet-5-5     # pick a strong model; accuracy > speed
 python app.py                          # PORT env, default 8000
 python replay.py Night_Watch_Night_0.json http://localhost:8000
 ```
+Locally you can instead put the `LLM_*` settings in a `.env` file next to `compiler.py` (git-ignored; real env vars override it).
+Compiler accuracy test: `python tests/test_compiler.py` (25 tricky rule texts in `tests/rule_texts.json`, cache skipped).
 Test one rule text: `python compiler.py "If the customer's SIM was swapped ..."`
 
 ## Deploy (Render / Railway / Koyeb / Fly / any VPS)
