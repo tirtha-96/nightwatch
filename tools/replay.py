@@ -1,6 +1,6 @@
 """Replay a Night file (like Night_Watch_Night_0.json) against the running service and diff answers.
 
-Usage:  python replay.py Night_Watch_Night_0.json [http://localhost:8000]
+Usage:  python tools/replay.py tests/night0.json [http://localhost:8000]
 Out-of-order waves are sent concurrently in the wave's order (staggered 50 ms).
 Each run uses a fresh session_id so you can replay many times.
 """

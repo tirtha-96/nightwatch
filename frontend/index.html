@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Watch — live fraud decisions</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="#1d2840" stroke="#338ced" stroke-width="1.6"/>
+        <path d="M19.5 10.5a6.5 6.5 0 1 0 2.6 9.6 5.2 5.2 0 0 1-2.6-9.6Z" fill="#e8ecf4"/>
+        <circle cx="10.5" cy="11" r="0.9" fill="#9aa4b8"/><circle cx="12.5" cy="7.8" r="0.6" fill="#9aa4b8"/>
+      </svg>
+      <div>
+        <h1>Night Watch</h1>
+        <p class="sub">Real-time fraud rule engine · Byte City Mission 01</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="session-id" id="sessionId" title="Session id of this run"></span>
+      <span class="health" id="health" role="status"><span class="dot"></span><span class="label">Checking service…</span></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: scenario, controls, narration, composer -->
+    <aside class="panel left" aria-label="Controls">
+      <section>
+        <h2>Scenario</h2>
+        <div id="scenarios" class="scenarios" role="radiogroup" aria-label="Scenario"></div>
+      </section>
+      <section>
+        <h2>Play the night</h2>
+        <div class="controls">
+          <button id="btnPlay" class="btn primary" type="button">▶ Play</button>
+          <button id="btnStep" class="btn" type="button">Step</button>
+          <button id="btnReset" class="btn ghost" type="button">Reset</button>
+        </div>
+        <label class="field">
+          <span>Speed</span>
+          <select id="speed">
+            <option value="1800">Slow (for a video)</option>
+            <option value="900" selected>Normal</option>
+            <option value="250">Fast</option>
+          </select>
+        </label>
+        <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+        <p class="hint" id="progressText"></p>
+      </section>
+      <section>
+        <h2>What is happening</h2>
+        <div id="narration" class="narration" aria-live="polite">
+          <p class="muted">Press <b>Play</b> or <b>Step</b>. Each event goes to the real <code>/decide</code> endpoint.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Send your own transfer</h2>
+        <form id="composer" class="composer">
+          <label class="field"><span>From account</span><select id="cAccount"></select></label>
+          <label class="field"><span>Amount (Tk)</span><input id="cAmount" type="number" min="1" step="1" value="20000" required></label>
+          <label class="field"><span>Payee</span>
+            <select id="cPayee">
+              <option value="new">New payee, never paid before</option>
+              <option value="known">Known payee, paid before</option>
+            </select>
+          </label>
+          <button class="btn" type="submit" id="cSend">Send transfer</button>
+          <p class="hint" id="cHint"></p>
+        </form>
+      </section>
+    </aside>
+
+    <!-- Center: accounts, figures, timeline -->
+    <section class="center" aria-label="Night">
+      <div id="accounts" class="accounts"></div>
+      <div class="stats" id="stats"></div>
+      <div class="panel timeline-panel">
+        <div class="panel-head">
+          <h2>Events, in the order they arrived</h2>
+          <span class="legend">
+            <span class="chip s-approve"><i>✓</i>Approve</span>
+            <span class="chip s-hold"><i>⏸</i>Hold</span>
+            <span class="chip s-decline"><i>✕</i>Decline</span>
+            <span class="chip s-error"><i>!</i>Error</span>
+          </span>
+        </div>
+        <div class="table-wrap">
+          <table class="timeline">
+            <thead>
+              <tr><th>Seq</th><th>Time</th><th>Event</th><th>Details</th><th>Decision</th><th>Reasons</th>
+                <th class="num">Balance after</th><th title="Matches the reference answer">Ref</th></tr>
+            </thead>
+            <tbody id="rows">
+              <tr class="empty"><td colspan="8">No events yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Why? and Rules -->
+    <aside class="panel right" aria-label="Details">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabWhy" aria-selected="true" aria-controls="viewWhy" type="button">Why?</button>
+        <button role="tab" id="tabRules" aria-selected="false" aria-controls="viewRules" type="button">Rules</button>
+      </div>
+      <div id="viewWhy" role="tabpanel" aria-labelledby="tabWhy">
+        <p class="muted">Click an event to see why it got its decision: the rules that matched, each condition
+          checked against the facts, and the money that moved.</p>
+      </div>
+      <div id="viewRules" role="tabpanel" aria-labelledby="tabRules" hidden>
+        <p class="muted">The rules appear when a night starts.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

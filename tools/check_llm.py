@@ -1,7 +1,7 @@
 """Quick live check of the LLM setup: shows the config (key masked), then compiles a small
 ruleset through the real batch path and compares it with tests/rule_texts.json.
 
-Usage:  python check_llm.py [CASE_ID_SUBSTRING ...]     (default: 4 mixed cases, one batch call)
+Usage:  python tools/check_llm.py [CASE_ID_SUBSTRING ...]     (default: 4 mixed cases, one batch call)
 Uses a temporary cache, so rules_cache.json is not touched. The full suite is tests/test_compiler.py.
 """
 import asyncio
@@ -12,11 +12,11 @@ import tempfile
 import time
 
 os.environ["RULES_CACHE"] = os.path.join(tempfile.mkdtemp(prefix="nw_check_"), "cache.json")
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "tests"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
 
-import compiler  # noqa: E402
+from nightwatch import compiler, llm  # noqa: E402
 from test_compiler import align_undefined, canon, load_cases  # noqa: E402
 
 DEFAULT_IDS = ["T01", "T10", "T17", "T20"]
@@ -25,12 +25,12 @@ DEFAULT_IDS = ["T01", "T10", "T17", "T20"]
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    provs = compiler._providers()
+    provs = llm.providers()
     for p in provs:
         k = p["key"]
         print(f"{p['name']:8} provider={p['provider']} model={p['model']} base={p['base']} "
               f"key={(k[:4] + '…') if k else 'NOT SET'}")
-    print(f"retry budget {compiler.RETRY_BUDGET:.0f}s, batch max {compiler.BATCH_MAX}, "
+    print(f"retry budget {llm.RETRY_BUDGET:.0f}s, batch max {compiler.BATCH_MAX}, "
           f"gemini fallback {'on' if len(provs) > 1 else 'off'}")
     if not provs[0]["key"]:
         sys.exit("no API key: set GROQ_API_KEY (or LLM_API_KEY / GEMINI_API_KEY) in .env")
@@ -38,13 +38,13 @@ def main():
     ids = sys.argv[1:] or DEFAULT_IDS
     cases = [c for c in load_cases() if any(c["id"].startswith(i) or i in c["id"] for i in ids)]
     calls = []
-    raw_request = compiler._request
+    raw_request = llm.request
 
-    def counted(cfg, user, *a, **kw):
+    def counted(cfg, system, user, *a, **kw):
         calls.append(f"{cfg['name']}:{'batch' if user.startswith('[') else 'single'}")
-        return raw_request(cfg, user, *a, **kw)
+        return raw_request(cfg, system, user, *a, **kw)
 
-    compiler._request = counted
+    llm.request = counted
     raw = {"rules": [{"id": c["id"], "text": c["text"]} for c in cases]}
     t0 = time.monotonic()
     got = asyncio.run(compiler.compile_ruleset(raw))

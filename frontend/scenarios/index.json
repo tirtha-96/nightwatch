@@ -1,0 +1,12 @@
+[
+ {
+  "file": "takeover.json",
+  "title": "Account takeover night",
+  "description": "SIM swap, failed logins, a hold, a decline with freeze, an analyst verdict, a resend and an out-of-order wave."
+ },
+ {
+  "file": "night0.json",
+  "title": "Night 0 (official sample)",
+  "description": "The organisers' sample night with reference answers: every answer is checked."
+ }
+]

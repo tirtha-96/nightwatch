@@ -2,7 +2,7 @@
 import os
 import unicodedata
 
-from features import MISSING, is_table_fact
+from .features import MISSING, is_table_fact
 
 DECISIONS = {"APPROVE", "HOLD", "DECLINE"}
 REASONS = {"ACCOUNT_TAKEOVER", "MULE_ACTIVITY", "SOCIAL_ENGINEERING_SCAM", "CARD_TESTING",
@@ -164,7 +164,7 @@ class Ruleset:
             decision = max((t["decision"] for t in thens), key=lambda d: SEVERITY[d])
         reasons = []
         for t in thens:
-            if t["reason"] not in reasons:
+            if t["decision"] == decision and t["reason"] not in reasons:
                 reasons.append(t["reason"])
         if len(reasons) > 1 and "NONE" in reasons:
             reasons.remove("NONE")

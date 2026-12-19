@@ -1,0 +1,17 @@
+# Pings the deployed service so a free Render instance does not sleep.
+# Set the repository secret NIGHTWATCH_URL (e.g. https://nightwatch-xxxx.onrender.com).
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health
+        env:
+          URL: ${{ secrets.NIGHTWATCH_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "NIGHTWATCH_URL secret not set, skipping"; exit 0; fi
+          curl -fsS --max-time 30 "$URL/health" || curl -fsS --max-time 60 "$URL/health"

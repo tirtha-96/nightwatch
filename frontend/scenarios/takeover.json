@@ -1,0 +1,393 @@
+{
+ "night": "DEMO",
+ "path": "demo",
+ "waves": [
+  {
+   "kind": "ooo",
+   "order": [
+    6,
+    5
+   ]
+  }
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 1,
+    "received_at": "2026-12-11T22:00:00+06:00",
+    "ts": "2026-12-11T22:00:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-11T22:00:00+06:00",
+     "night_end": "2026-12-12T04:00:00+06:00",
+     "hold_capacity_per_hour": 3,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-201",
+       "customer_id": "C-201",
+       "balance": 120000
+      },
+      {
+       "account_id": "A-202",
+       "customer_id": "C-202",
+       "balance": 30000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-ATO-02",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "note": "The night opens: two accounts and one rule written in plain English."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 2,
+    "received_at": "2026-12-11T22:05:00+06:00",
+    "ts": "2026-12-11T22:05:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-ff09",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "note": "Someone fails to log in to C-201's account."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 3,
+    "received_at": "2026-12-11T22:10:00+06:00",
+    "ts": "2026-12-11T22:10:00+06:00",
+    "type": "SALARY_CREDIT",
+    "customer": {
+     "id": "C-202",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 8000,
+     "home_geo": "Dhaka",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-202",
+    "amount": 25000,
+    "source": "RUET Payroll"
+   },
+   "wave": "seq",
+   "note": "Salary arrives for the student account. Money coming in is always credited."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 4,
+    "received_at": "2026-12-11T22:15:00+06:00",
+    "ts": "2026-12-11T22:15:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-202",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 8000,
+     "home_geo": "Dhaka",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-202",
+    "rail": "NPSB",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-310",
+     "bank": "Eastern Bank",
+     "name": "Hall Canteen",
+     "first_seen": "2026-03-01"
+    },
+    "amount": 8000
+   },
+   "wave": "seq",
+   "note": "A normal payment to a payee the student has paid before."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 5,
+    "received_at": "2026-12-11T22:31:00+06:00",
+    "ts": "2026-12-11T22:20:00+06:00",
+    "type": "LOGIN",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "device_id": "D-ff09",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "ooo",
+   "note": "A second failed login, but it arrives late, after the SIM swap.",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 6,
+    "received_at": "2026-12-11T22:30:00+06:00",
+    "ts": "2026-12-11T22:30:00+06:00",
+    "type": "SIM_SWAP",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    }
+   },
+   "wave": "ooo",
+   "note": "C-201's SIM card is swapped. The service waits for seq 5 before going on.",
+   "block": 0
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 7,
+    "received_at": "2026-12-11T22:35:00+06:00",
+    "ts": "2026-12-11T22:35:00+06:00",
+    "type": "RULES_UPDATE",
+    "rules": {
+     "version": "R-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "R-ATO-02",
+       "priority": 10,
+       "enabled": true,
+       "text": "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules."
+      },
+      {
+       "id": "R-ATO-03",
+       "priority": 20,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "note": "The risk desk adds a second rule mid-night. The LLM compiles it to JSON."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 8,
+    "received_at": "2026-12-11T22:40:00+06:00",
+    "ts": "2026-12-11T22:40:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-201",
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-771",
+     "bank": "Eastern Bank",
+     "name": "Rakib Traders",
+     "first_seen": null
+    },
+    "amount": 15000,
+    "memo": "invest bonus"
+   },
+   "wave": "seq",
+   "note": "A transfer to a brand-new payee, 10 minutes after the SIM swap and two failed logins."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 9,
+    "received_at": "2026-12-11T22:44:00+06:00",
+    "ts": "2026-12-11T22:44:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-201",
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-772",
+     "bank": "Eastern Bank",
+     "name": "Quick Cash BD",
+     "first_seen": null
+    },
+    "amount": 60000
+   },
+   "wave": "seq",
+   "note": "A large transfer to another new payee: the takeover rule declines it and freezes the account."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 9,
+    "received_at": "2026-12-11T22:45:00+06:00",
+    "ts": "2026-12-11T22:44:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-201",
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-772",
+     "bank": "Eastern Bank",
+     "name": "Quick Cash BD",
+     "first_seen": null
+    },
+    "amount": 60000
+   },
+   "wave": "seq",
+   "note": "The same event is delivered again. The service gives the stored answer and charges nothing twice."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 10,
+    "received_at": "2026-12-11T22:50:00+06:00",
+    "ts": "2026-12-11T22:50:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-201",
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-310",
+     "bank": "Eastern Bank",
+     "name": "Hall Canteen",
+     "first_seen": "2026-03-01"
+    },
+    "amount": 500
+   },
+   "wave": "seq",
+   "note": "Even a small payment is declined now: the account is frozen."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 11,
+    "received_at": "2026-12-11T23:05:00+06:00",
+    "ts": "2026-12-11T23:05:00+06:00",
+    "type": "ANALYST_VERDICT",
+    "ref_seq": 8,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "note": "An analyst confirms the held transfer was fraud. The 15,000 Taka goes back to the customer."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 12,
+    "received_at": "2026-12-11T23:10:00+06:00",
+    "ts": "2026-12-11T23:10:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-202",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "avg_monthly_out": 8000,
+     "home_geo": "Dhaka",
+     "account_age_days": 1460,
+     "last_active_days": 1
+    },
+    "account_id": "A-202",
+    "rail": "NPSB",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "Eastern Bank",
+     "name": "Laptop Shop",
+     "first_seen": "2026-11-02"
+    },
+    "amount": 50000
+   },
+   "wave": "seq",
+   "note": "The student tries to pay more than they have."
+  },
+  {
+   "event": {
+    "session_id": "S-DEMO",
+    "seq": 13,
+    "received_at": "2026-12-11T23:30:00+06:00",
+    "ts": "2026-12-11T23:30:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "note": "The night ends."
+  }
+ ]
+}

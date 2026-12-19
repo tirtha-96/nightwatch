@@ -1,10 +1,10 @@
 """Compile every rule text in tests/rule_texts.json with the real LLM and compare to the expected JSON.
 
-Run:   python tests/test_compiler.py [ID_SUBSTRING ...]     (needs the LLM_* env vars, see compiler.py)
+Run:   python tests/test_compiler.py [ID_SUBSTRING ...]     (needs the LLM_* env vars, see nightwatch/llm.py)
        set TEST_RPM=5 (env or .env) to stay under a requests-per-minute quota such as Gemini's free tier
   or:  pytest tests/test_compiler.py -s                     (skipped when LLM_API_KEY is not set)
 
-- The cache is skipped: compiler.py is pointed at a fresh temp cache file, so rules_cache.json is
+- The cache is skipped: nightwatch/compiler.py is pointed at a fresh temp cache file, so rules_cache.json is
   neither read nor written.
 - Comparison is strict about JSON types (true != 1, 7000 != "7000", 1 != 1.0) and list order.
 - Facts named "undefined.<anything>" match any other "undefined.<anything>": the name is free-form
@@ -29,7 +29,7 @@ sys.path.insert(0, ROOT)
 os.environ["RULES_CACHE"] = os.path.join(tempfile.mkdtemp(prefix="nw_rules_"), "cache.json")
 os.environ.setdefault("LLM_TIMEOUT", "60")
 
-import compiler  # noqa: E402
+from nightwatch import compiler  # noqa: E402
 
 CASES_FILE = os.path.join(HERE, "rule_texts.json")
 
@@ -65,7 +65,7 @@ def canon(obj):
 
 def _install_rate_limit():
     """Test-only: pace LLM calls to TEST_RPM requests/minute and wait out HTTP 429s
-    (free tiers: Gemini 5/min, Groq limited by tokens/min). compiler.py itself is not changed."""
+    (free tiers: Gemini 5/min, Groq limited by tokens/min). nightwatch/compiler.py itself is not changed."""
     rpm = float(os.environ.get("TEST_RPM", "0") or 0)
     raw_call = compiler._call_llm
     lock, state = threading.Lock(), {"next": 0.0}
@@ -171,6 +171,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         cases = [c for c in cases if any(s in c["id"] for s in sys.argv[1:])]
     if not os.environ.get("LLM_API_KEY"):
-        sys.exit("LLM_API_KEY is not set (see compiler.py for the LLM_* env vars)")
+        sys.exit("LLM_API_KEY is not set (see nightwatch/llm.py for the LLM_* env vars)")
     _, failures = run(cases)
     sys.exit(1 if failures else 0)
